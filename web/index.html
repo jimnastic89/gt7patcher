@@ -568,6 +568,24 @@
         gap: 12px;
     }
 
+    .title .lang-toggle {
+        margin-left: auto;
+        align-self: center;
+        padding: 6px 12px;
+        border: 1px solid #555555;
+        border-radius: 9999px;
+        background: #242424;
+        color: #cccccc;
+        font-size: 13px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .title .lang-toggle:hover {
+        border-color: #888888;
+        color: #ffffff;
+    }
+
     .title svg {
         display: block;
     }
@@ -653,6 +671,7 @@
                     <span id="update-label">Update available</span>
                 </button>
             </h1>
+            <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">中文</button>
         </div>
     </header>
     <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -933,6 +952,274 @@
 <script>
     'use strict';
     const $ = id => document.getElementById(id), keys = ['preset', 'aspect', 'units', 'language', 'country', 'speed', 'mass', 'power', 'torque', 'temperature'];
+    const langStorageKey = 'gt7patcher_lang';
+    let currentLang = (() => {
+        try {
+            const saved = localStorage.getItem(langStorageKey);
+            if (saved === 'en' || saved === 'zh-CN') return saved;
+        } catch (error) { /* Storage may be unavailable. */ }
+        return /^zh\b/i.test(navigator.language || '') ? 'zh-CN' : 'en';
+    })();
+    const zhText = {
+        'Update available': '有可用更新',
+        'Patches': '补丁选择',
+        'Game Settings': '游戏设置',
+        'Live Settings': '实时设置',
+        'Help': '帮助与清理',
+        'Select patches, then start the engine before launching GT7.': '请先勾选需要的补丁，启动补丁引擎后再运行 GT7。',
+        'Important': '重要提示',
+        'OK': '我知道了',
+        'Region preset': '区域显示预设',
+        'Custom': '自定义',
+        'Australia': '澳大利亚',
+        'Europe': '欧洲',
+        'United States': '美国',
+        'Japan': '日本',
+        'United Kingdom': '英国',
+        'Game language': '游戏语言',
+        'Display units': '显示单位',
+        'Override with selections below': '使用下方自定义单位覆盖',
+        'Game defaults / saved preferences': '跟随游戏默认 / 存档设置',
+        'Distance / speed': '距离 / 速度',
+        'Kilometres · km/h': '公里 · km/h',
+        'Miles · mph': '英里 · mph',
+        'Weight': '重量',
+        'Kilograms · kg': '千克 · kg',
+        'Pounds · lb': '磅 · lb',
+        'Power': '功率 / 马力',
+        'Kilowatts · kW': '千瓦 · kW',
+        'HP / BHP · language-dependent label': 'HP / BHP · 随语言显示',
+        'Metric horsepower · PS': '公制马力 · PS',
+        'Torque': '扭矩',
+        'Newton-metres · Nm': '牛·米 · Nm',
+        'Pound-feet · ft·lb': '磅·英尺 · ft·lb',
+        'Kilogram-force metres · kgf·m': '千克力·米 · kgf·m',
+        'Temperature': '温度',
+        'Celsius · °C': '摄氏度 · °C',
+        'Fahrenheit · °F': '华氏度 · °F',
+        'Player country (in-race flag)': '玩家国家 / 地区（比赛内国旗）',
+        'Overrides the flag shown for your car in races. Leave on "Game default" to keep the game\'s own value. Independent of language and units.': '覆盖比赛中你车辆旁显示的国旗。选择「跟随游戏默认」则保持原样，与游戏语言和单位设置互不影响。',
+        'Video output aspect ratio (experimental)': '画面输出比例（实验性功能）',
+        'Game default (16:9)': '游戏默认 (16:9)',
+        '21:9 ultrawide': '21:9 带鱼屏',
+        '32:9 super ultrawide': '32:9 超宽屏',
+        'Widens the 3D projection to the selected aspect by redirecting only the camera\'s +/-16:9 bounds; the render target and UI scaling keep the game\'s 16:9 value.': '仅通过调整 3D 摄像机投影边界来拓宽画面比例；渲染目标和 UI 缩放仍保持游戏原有的 16:9。',
+        'Free Cam in Replays': '回放自由镜头 (Free Cam in Replays)',
+        'Removes boundary restrictions when using photo mode in race replays': '移除比赛回放拍照模式中的镜头移动边界限制',
+        'Apply multipliers': '应用倍率',
+        'Restore native': '恢复默认',
+        'Free-camera settings unavailable until GT7 is running.': '请先启动 GT7，之后方可调整自由镜头设置。',
+        'Race Info Display': '比赛信息显示 (Race Info Display)',
+        'Drag groups between lists or reorder them. The checkbox controls HUD item visibility in a race. The show/hide button controls whether the item appears in the in-game Race Info Display menu. Changes save automatically and apply while GT7 is running.': '可拖拽或在列表间移动 HUD 分组并调整顺序。勾选框控制该 HUD 元素在比赛中是否显示；「隐藏/显示」按钮控制该项是否出现在游戏内的「比赛信息显示」下拉菜单中。更改自动保存并在 GT7 运行时实时生效。',
+        'Visible in dropdown': '下拉菜单中显示',
+        'Hidden from dropdown': '下拉菜单中隐藏',
+        'Add divider': '添加分隔线',
+        'Reload from console': '从主机重新加载',
+        'Update notes': '更新日志',
+        'GT7Patcher on GitHub': 'GitHub 项目主页',
+        'Clean older offline-patched files': '清理旧版离线补丁文件 (File Cleaner)',
+        'Remove the older offline patch from PPSA01317 v01.710.000 files.': '将带有旧版静态离线补丁的 PPSA01317 v01.710.000 文件还原为干净原版文件。',
+        'Choose Files': '选择文件',
+        'or Drop files here': '或将文件拖拽到此处',
+        'Found': '检测',
+        'File': '文件路径',
+        'Status': '状态',
+        'Clear files': '清空文件',
+        'Unpatch files': '还原干净文件',
+        'Download ZIP': '下载 ZIP',
+        'Instructions': '使用步骤',
+        'Make sure GT7 is closed before making any changes.': '在修改任何设置前，请确保 GT7 游戏已完全关闭。',
+        'Choose your patches and display preferences.': '勾选需要的补丁并配置游戏显示偏好。',
+        'Select the "Start Engine" button and wait for notifications to display.': '点击下方「启动引擎」按钮，等待 PS5 弹出就绪通知。',
+        'When the ready notification appears, it is safe to launch GT7.': '看到就绪通知后，即可安全启动 GT7。',
+        'Notes & Troubleshooting': '注意事项与故障排查',
+        'Patches will only work on a "clean" backported copy of PPSA01317 version 1.710.000. It won\'t work on previous releases distributed with offline modified files. Use the converter above if you have the older offline-patched dump.': '补丁仅适用于「干净」的 PPSA01317 01.710.000 降级原版文件，不支持早期自带离线修改文件的版本。若使用旧版离线整合包，请先用上方清理器还原。',
+        'Most problems are fixed by rebooting the console and trying again.': '绝大多数问题可通过重启 PS5 主机再重试解决。',
+        'Make sure the game isn\'t running. Patches only take effect when the game is started.': '请确保游戏未在运行；补丁仅在游戏启动时生效。',
+        'Make sure ps-patch-system isn\'t running. GT7Patcher is a standalone payload and doesn\'t require ps-patch-system.': '请勿同时运行 ps-patch-system。GT7Patcher 是独立运行的 Payload，不需要 ps-patch-system。',
+        'Only start the engine once per console boot, or enable automatic start.': '每次主机开机后只需启动一次引擎，或开启自动启动。',
+        'Automatic start uses your saved patches. Turning this off takes effect next time the payload runs.': '自动启动会使用你保存的补丁配置；关闭此项将在下次运行 Payload 时生效。',
+        'Disabling a patch omits it on the next game launch.': '取消勾选补丁后，将在下次启动游戏时不再加载。',
+        'Region presets affect display preferences only. They do not change the title ID, save location, DLC region, or internal GameRegionCode.': '区域预设仅影响显示偏好，不会更改 Title ID、存档位置、DLC 区域或内部 GameRegionCode。',
+        'Start engine': '启动引擎',
+        'Stop engine': '停止引擎',
+        'Start GT7': '启动 GT7',
+        'Reinstall home screen shortcut': '重装桌面快捷方式',
+        'Stop payload': '停止 Payload',
+        'System language': '跟随系统语言',
+        'Game default': '跟随游戏默认',
+        'Remove': '移除',
+        'Hide': '隐藏',
+        'Show': '显示',
+        'GT7 is running. Saved changes will apply the next time it starts.': 'GT7 正在运行中。已保存的更改将在下次启动游戏时生效。',
+        'GT7 launch hook is ready. You can launch GT7 now.': 'GT7 补丁引擎已就绪，现在可以启动 GT7 了。',
+        'GT7Patcher is available on port 7210. Preparing the home-screen shortcut and saved startup option.': 'GT7Patcher 已在 7210 端口运行，正在准备桌面快捷方式与启动配置。',
+        'GT7Patcher is running on port 7210. Home-screen installation failed; details are in /data/gt7p/startup.log. You can still start the engine here.': 'GT7Patcher 已在 7210 端口运行。桌面快捷方式安装失败（详见 /data/gt7p/startup.log），你仍可在此启动引擎。',
+        'GT7Patcher has stopped. Run the payload again to reconnect.': 'GT7Patcher 已停止。重新注入 Payload 即可再次连接。',
+        'GT7 is already running.': 'GT7 已经在运行中。',
+        'Cannot establish that GT7 is closed; launch was not requested.': '无法确认 GT7 是否已关闭，未发送启动请求。',
+        'GT7 launch requested. The patch engine will apply saved patches as the game starts.': '已请求启动 GT7，补丁引擎将在游戏启动时自动应用已保存的补丁。',
+        'GT7 launch is only available on PS5.': '一键启动 GT7 仅在 PS5 主机上可用。',
+        'Patch engine stopped.': '补丁引擎已停止。',
+        'Home-screen shortcut reinstalled.': '桌面快捷方式已重新安装。',
+        'Saved.': '配置已保存。',
+        'Saved. Close GT7 and start it again to apply the updated patches.': '配置已保存。关闭并重新启动 GT7 后新补丁将生效。',
+        'Camera multipliers applied.': '镜头倍率已应用。',
+        'Camera speed controls require Live Settings and a running GT7 session.': '镜头速度控制需要启用「实时设置」并保持 GT7 正在运行。',
+        'Race Info Display settings saved.': '比赛信息显示设置已保存。',
+        'Unsaved changes.': '有未保存的更改。',
+        'HUD visibility saved.': 'HUD 显隐设置已保存。',
+        'The console JSON must contain visible and hidden lists.': '主机 JSON 必须包含 visible 和 hidden 列表。',
+        'Discard unsaved Race Info Display changes?': '确定放弃尚未保存的比赛信息显示更改吗？',
+        'No release notes provided.': '暂无更新说明。',
+        'Required': '必需',
+        'Optional · unchanged': '可选 · 无需修改',
+        'Optional': '可选',
+        'Checking…': '校验中…',
+        'Checking new files…': '正在校验新文件…',
+        'Ready to unpatch.': '已就绪，可以开始还原。',
+        'Add a supported older patched file or replace unsupported files.': '请添加受支持的旧版离线补丁文件，或替换不支持的文件。',
+        'Clean files ready to download.': '干净文件已生成，可以下载 ZIP。',
+        'Preparing clean files…': '正在生成干净文件…',
+        'Please wait for verification to finish.': '请等待当前校验完成。',
+        'No matching files found.': '未找到匹配的游戏文件。',
+        'Converter stopped. Please add your files again.': '转换器已停止，请重新添加文件。',
+        'Open this page in a desktop browser that supports file selection and Web Workers.': '请在支持文件选择和 Web Workers 的电脑浏览器中打开此页面。',
+        'Already clean': '已是干净原版',
+        'Ready to unpatch': '可还原为原版',
+        'Unrecognized file — not supported': '无法识别的文件 — 不支持',
+        'Required file missing': '缺少必需文件',
+        'Not supplied — no conversion needed': '未提供 — 无需转换',
+        'Optional — not supplied': '可选 — 未提供',
+        'Duplicate path — supply one copy of each file': '文件重复 — 每个文件只需提供一份',
+        'Unrecognized file size — not supported': '文件大小不匹配 — 不支持'
+    };
+    const patchZh = {
+        'Offline Mode': ['离线模式 (Offline Mode)', '允许离线游玩并正常保存进度'],
+        'Debug Settings': ['调试设置 (Debug Settings)', '在游戏设置菜单中解锁调试选项页'],
+        'Quick Store Rotation': ['车行快速轮换 (Quick Store Rotation)', '二手车与传奇车行每分钟刷新一次，单批车辆持续 6 分钟'],
+        'Unlock Power Pack': ['解锁 Power Pack', '解锁 Power Pack DLC 内容'],
+        'Unlock Vehicle DLC': ['解锁全部车辆 DLC', '解锁所有 DLC 车型'],
+        'Wheel Offsets': ['自定义轮毂偏距 (Wheel Offsets)', '在 GT Auto 中解锁更多前后轮偏距选项'],
+        'Live Settings': ['实时设置 (Live Settings)', '启用游戏内货币修改器、比赛 HUD 显隐控制及自由镜头速度调节'],
+        'New Game Intro Movie Skip': ['跳过新档片头动画', '按 ○ 键跳过 6 分钟以上的开场动画（创建存档后可关闭）'],
+        'Debug Environment': ['调试构建环境 (Debug Environment)', '切换内部构建环境，开放试玩、局域网、B-Spec 及车辆调试设置'],
+        'Sync Game Clock to System': ['同步主机系统时间', '将 libSceRtc 指向 PS5 系统时钟，修正游戏内时间显示'],
+        'Disable Short Music Tracks': ['关闭短过场音乐', '屏蔽赛前、赛后、购车等短促提示背景音乐'],
+        'Free Cam in Replays': ['回放自由镜头 (Free Cam)', '解除比赛回放拍照模式的摄像机移动边界限制']
+    };
+    const normText = s => String(s || '').replace(/\s+/g, ' ').trim();
+    function isZh() { return currentLang === 'zh-CN' }
+    function tr(enText) {
+        if (!isZh()) return enText;
+        const key = normText(enText);
+        if (zhText[key]) return zhText[key];
+        if (key.startsWith('Checking ')) return '正在校验 ' + key.slice(9);
+        if (key.startsWith('Unpatching and verifying ')) return '正在还原并校验 ' + key.slice(25);
+        return enText;
+    }
+    window.GT7I18N = { isZh, tr };
+    let cachedFeatures = null, latestVersionFound = '', latestReleasesList = [], runningVersionStr = '';
+    function translateStaticDom() {
+        document.documentElement.lang = currentLang;
+        const toggle = $('lang-toggle');
+        if (toggle) {
+            toggle.textContent = isZh() ? 'EN' : '中文';
+            toggle.title = isZh() ? 'Switch to English' : '切换为简体中文';
+        }
+        const selectors = [
+            'nav[role="tablist"] button', '#launch-guidance label', '#important-warning h2', '#important-dismiss',
+            '#game label', '#game option', '#game p.detail',
+            '#free-camera-card h2', '#free-camera-card > p.detail', '#apply-free-camera', '#reset-free-camera',
+            '#live > .card:last-child h2', '#live > .card:last-child > p.detail', '#live h3', '#race-divider', '#race-reload',
+            '#update-notes h2', '#update-notes .github-link',
+            '#file-cleaner h2', '#file-cleaner > p', '#clean-choose', '#clean-drop-hint span', '#file-cleaner th', '#clean-clear', '#clean-convert', '#clean-download',
+            '#help > .card:last-child h2', '#help > .card:last-child li',
+            '#launch-game', '#reinstall-shortcut', '#stop-payload'
+        ];
+        for (const el of document.querySelectorAll(selectors.join(','))) {
+            if (el.dataset.i18nEn === undefined) el.dataset.i18nEn = normText(el.textContent);
+            el.textContent = tr(el.dataset.i18nEn);
+        }
+        const autostartLabel = document.querySelector('label[for="autostart"]');
+        if (autostartLabel) {
+            const node = Array.from(autostartLabel.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
+            if (node) {
+                if (autostartLabel.dataset.i18nEn === undefined) autostartLabel.dataset.i18nEn = node.textContent;
+                node.textContent = isZh() ? ' 运行本 Payload 时自动启动补丁引擎' : autostartLabel.dataset.i18nEn;
+            }
+        }
+        const importantP = document.querySelector('#important-warning p');
+        if (importantP) {
+            if (importantP.dataset.i18nEnHtml === undefined) importantP.dataset.i18nEnHtml = importantP.innerHTML;
+            if (isZh()) {
+                importantP.innerHTML = '<b>本 Payload 仅适用于干净的原版降级文件（未打过旧版静态离线补丁）。详见「帮助与清理」选项卡。</b><br><br>新开存档第一次进入游戏时，请确保<b>仅开启</b>「<span id="warning-offline"></span>」以及（可选）「<span id="warning-intro"></span>」。<br><br>游戏完成初始设置后会进入一场音乐拉力赛（Music Rally），你可以跑完或直接退出该比赛，随后即可正式进入生涯模式。<br><br>加载音乐拉力赛时，画面可能会出现 2～3 次约 1～2 分钟的假死卡顿，请耐心等待其自行恢复响应即可。<br><br>首次进入世界地图并能正常打开「二手车经销商」后，即可重启游戏并随意开启你需要的其他补丁。';
+            } else {
+                importantP.innerHTML = importantP.dataset.i18nEnHtml;
+            }
+        }
+        const liveCreditsP = document.querySelector('#live > .card:first-child p.detail');
+        if (liveCreditsP) {
+            if (liveCreditsP.dataset.i18nEnHtml === undefined) liveCreditsP.dataset.i18nEnHtml = liveCreditsP.innerHTML;
+            if (isZh()) {
+                liveCreditsP.innerHTML = `在游戏内菜单中选中顶部货币图标 <img class="credits-icon" src="${creditsIconData}" alt="货币图标"> 即可打开货币修改器`;
+            } else {
+                liveCreditsP.innerHTML = liveCreditsP.dataset.i18nEnHtml;
+            }
+        }
+        const rangeLabels = [
+            ['free-camera-normal', 'Normal movement multiplier: ', '常规移动速度倍率：'],
+            ['free-camera-fast', 'Fast movement multiplier: ', '快速移动速度倍率：'],
+            ['free-camera-vertical', 'Vertical movement: ', '垂直移动倍率：']
+        ];
+        for (const [id, enLbl, zhLbl] of rangeLabels) {
+            const lbl = document.querySelector(`label[for="${id}"]`);
+            if (lbl && lbl.firstChild && lbl.firstChild.nodeType === 3) {
+                lbl.firstChild.textContent = isZh() ? zhLbl : enLbl;
+            }
+        }
+        if ($('language')?.options[0]) $('language').options[0].textContent = tr('System language');
+        if ($('country')?.options[0]) $('country').options[0].textContent = tr('Game default');
+        if (cachedFeatures) updateFeatureLabels();
+        if (latestVersionFound && runningVersionStr) {
+            const displayVersion = latestVersionFound.replace(/^v/i, '');
+            $('update-label').textContent = isZh() ? `v${displayVersion} 可更新` : `${displayVersion} available`;
+            updateButton.title = isZh() ? `有可用更新：v${displayVersion}` : `Update available: ${displayVersion}`;
+            renderUpdateNotes(latestReleasesList, runningVersionStr, latestVersionFound);
+        }
+        if (loaded) {
+            buttons();
+            renderRaceEditor();
+            if (!dirty) pageStatus(gameRunning ? tr('GT7 is running. Saved changes will apply the next time it starts.') : '');
+        }
+        window.dispatchEvent(new CustomEvent('gt7-lang-change'));
+    }
+    function updateFeatureLabels() {
+        if (!cachedFeatures) return;
+        cachedFeatures.forEach((f, i) => {
+            const input = $(`patch-${i}`);
+            if (!input) return;
+            const tile = input.closest('.feature');
+            if (!tile) return;
+            const nameEl = tile.querySelector('.feature-name');
+            const noteEl = tile.querySelector('p.detail');
+            const zh = isZh() ? patchZh[f.name] : null;
+            if (nameEl) nameEl.textContent = zh ? zh[0] : f.name;
+            if (noteEl) {
+                const text = zh ? zh[1] : f.note;
+                noteEl.innerHTML = i === 6 ? text.replace('credits icon', `credits icon <img class="credits-icon" src="${creditsIconData}" alt="Credits icon">`) : text;
+            }
+        });
+        if ($('warning-offline')) $('warning-offline').textContent = (isZh() && patchZh[cachedFeatures[0].name]) ? patchZh[cachedFeatures[0].name][0] : cachedFeatures[0].name;
+        if ($('warning-intro')) $('warning-intro').textContent = (isZh() && patchZh[cachedFeatures[7].name]) ? patchZh[cachedFeatures[7].name][0] : cachedFeatures[7].name;
+    }
+    if ($('lang-toggle')) {
+        $('lang-toggle').onclick = () => {
+            currentLang = isZh() ? 'en' : 'zh-CN';
+            try { localStorage.setItem(langStorageKey, currentLang) } catch (error) { /* Ignore storage errors. */ }
+            translateStaticDom();
+        };
+    }
     const stickyTop = document.querySelector('.sticky-top');
     function updateStickyShadow() { if (stickyTop) stickyTop.classList.toggle('is-scrolled', window.scrollY > 0) }
     window.addEventListener('scroll', updateStickyShadow, { passive: true });
@@ -979,14 +1266,14 @@
         const updates = releases.filter(release => !release.draft && !release.prerelease && releaseIsNewer(release.tag_name, runningVersion) && !releaseIsNewer(release.tag_name, latestVersion)).sort((a, b) => compareVersions(b.tag_name, a.tag_name));
         target.replaceChildren();
         if (!updates.length) { card.hidden = true; return }
-        summary.textContent = `${updates.length} release${updates.length === 1 ? '' : 's'} available since version ${runningVersion.replace(/^v/i, '')}.`;
+        summary.textContent = isZh() ? `自 v${runningVersion.replace(/^v/i, '')} 以来共有 ${updates.length} 个新版本可用。` : `${updates.length} release${updates.length === 1 ? '' : 's'} available since version ${runningVersion.replace(/^v/i, '')}.`;
         for (const release of updates) {
             const article = document.createElement('article'), heading = document.createElement('h3'), date = document.createElement('p'), notes = document.createElement('pre');
             article.className = 'release-note';
             heading.textContent = release.name || release.tag_name;
             date.className = 'detail';
             date.textContent = release.published_at ? new Date(release.published_at).toLocaleDateString() : '';
-            notes.textContent = release.body || 'No release notes provided.';
+            notes.textContent = release.body || tr('No release notes provided.');
             article.append(heading, date, notes); target.append(article);
         }
         card.hidden = false;
@@ -1005,10 +1292,13 @@
             const release = await latestResponse.json(), releases = await releasesResponse.json(), latestVersion = release.tag_name || '';
             if (!releaseIsNewer(latestVersion, runningVersion)) return;
             updateButton.hidden = false;
+            latestVersionFound = latestVersion;
+            runningVersionStr = runningVersion;
+            latestReleasesList = Array.isArray(releases) ? releases : [];
             const displayVersion = latestVersion.replace(/^v/i, '');
-            $('update-label').textContent = `${displayVersion} available`;
-            updateButton.title = `Update available: ${displayVersion}`;
-            renderUpdateNotes(Array.isArray(releases) ? releases : [], runningVersion, latestVersion);
+            $('update-label').textContent = isZh() ? `v${displayVersion} 可更新` : `${displayVersion} available`;
+            updateButton.title = isZh() ? `有可用更新：v${displayVersion}` : `Update available: ${displayVersion}`;
+            renderUpdateNotes(latestReleasesList, runningVersion, latestVersion);
             scheduleUpdateNotification(displayVersion);
             updateButton.onclick = () => { $('help-tab')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }) };
         } catch (error) { /* Network and API failures leave the update control hidden. */ }
@@ -1107,8 +1397,8 @@
             updateFreeCameraValues();
         }
         $('free-camera-status').textContent = freeCamera
-            ? `Current multipliers: ${values.normal}× normal, ${values.fast}× fast, ${values.vertical}× vertical.`
-            : 'Camera speed controls require Live Settings and a running GT7 session.';
+            ? (isZh() ? `当前倍率：常规 ${values.normal}×，快速 ${values.fast}×，垂直 ${values.vertical}×。` : `Current multipliers: ${values.normal}× normal, ${values.fast}× fast, ${values.vertical}× vertical.`)
+            : tr('Camera speed controls require Live Settings and a running GT7 session.');
         freeCameraButtons();
     }
     async function applyFreeCamera(values) {
@@ -1132,7 +1422,7 @@
             const status = await response.json();
             freeCameraDirty = false;
             renderFreeCamera(status.live);
-            $('free-camera-feedback').textContent = 'Camera multipliers applied.';
+            $('free-camera-feedback').textContent = tr('Camera multipliers applied.');
         } catch (error) {
             $('free-camera-feedback').textContent = error.message;
         } finally {
@@ -1187,15 +1477,15 @@
     let toastTimer = 0;
     function status(text, error = false) {
         const toast = $('toast');
-        toast.textContent = text; toast.classList.toggle('error', error); toast.hidden = false;
+        toast.textContent = tr(text); toast.classList.toggle('error', error); toast.hidden = false;
         clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true }, 5000);
     }
     function pageStatus(text) {
         persistentMessage = text; const visible = Boolean(text) && (activePanel === 'patches' || activePanel === 'game');
-        $('status').textContent = text; $('status').hidden = !visible;
+        $('status').textContent = tr(text); $('status').hidden = !visible;
     }
     function units() { for (const e of $('unit-fields').querySelectorAll('select')) e.disabled = $('units').value === '0' }
-    function buttons() { const running = engine || engineActive; $('start').textContent = running ? 'Stop engine' : 'Start engine'; $('start').disabled = !loaded || busy || halted; $('launch-game').disabled = !loaded || busy || halted || !engine || !gameClosed; $('reinstall-shortcut').disabled = !loaded || busy || halted; $('stop-payload').disabled = !loaded || busy || halted; if ($('wheel-width-front')) wheelSettingsButtons(); if ($('engine-swap')) engineSwapButtons(); if ($('rev-limit-increase')) revLimitButtons(); if ($('free-camera-normal')) freeCameraButtons() }
+    function buttons() { const running = engine || engineActive; $('start').textContent = tr(running ? 'Stop engine' : 'Start engine'); $('start').disabled = !loaded || busy || halted; $('launch-game').disabled = !loaded || busy || halted || !engine || !gameClosed; $('reinstall-shortcut').disabled = !loaded || busy || halted; $('stop-payload').disabled = !loaded || busy || halted; if ($('wheel-width-front')) wheelSettingsButtons(); if ($('engine-swap')) engineSwapButtons(); if ($('rev-limit-increase')) revLimitButtons(); if ($('free-camera-normal')) freeCameraButtons() }
     function updateFeatureTile(input) { input.closest?.('.feature')?.classList.toggle('selected', input.checked) }
     const featureIcons = {
         'Offline Mode': '<path d="M7 18h10.5a4.5 4.5 0 0 0 .7-8.95A6.5 6.5 0 0 0 5.1 10.5 3.75 3.75 0 0 0 7 18Z"/><path d="m10 10 4 4m0-4-4 4"/>',
@@ -1263,7 +1553,7 @@
                 $('features').append(row);
             });
         }
-        if (!loaded) { $('warning-offline').textContent = s.features[0].name; $('warning-intro').textContent = s.features[7].name }
+        if (!loaded) { cachedFeatures = s.features; updateFeatureLabels() }
         if (!dirty) {
             for (const k of keys) $(k).value = s.config[k];
             $('autostart').checked = Boolean(s.config.autostart);
@@ -1279,13 +1569,13 @@
         const cameraSelected = dirty ? Boolean($('patch-11')?.checked) : Boolean(s.config.mask & (1 << 11));
         freeCameraTile(cameraSelected);
         liveTab(dirty ? Boolean($('patch-6')?.checked) : Boolean(s.config.mask & 64));
-        loaded = true; buttons(); raceEditorStatus(); if (!dirty) pageStatus(s.gameRunning === 1 ? 'GT7 is running. Saved changes will apply the next time it starts.' : '');
+        loaded = true; buttons(); raceEditorStatus(); if (!dirty) pageStatus(s.gameRunning === 1 ? tr('GT7 is running. Saved changes will apply the next time it starts.') : '');
     }
     async function read() { if (refreshing) return; refreshing = true; const before = revision; try { const r = await fetch('/api/status', { cache: 'no-store' }); if (!r.ok) throw Error(await r.text()); const result = await r.json(); if (!busy && !halted && before === revision) { render(result); if (!initialStatusShown) { initialStatusShown = true; if (result.message && result.message !== 'GT7 launch requested. The patch engine will apply saved patches as the game starts.') status(result.message) } } } catch (e) { if (!busy && !halted && before === revision) status(e.message, true) } finally { refreshing = false } }
     async function post(path, body, savesSettings = false) { busy = true; revision++; buttons(); try { const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body }); if (!r.ok) throw Error(await r.text()); const result = await r.json(); if (savesSettings) dirty = false; render(result); status(result.message) } catch (e) { status(e.message, true) } finally { busy = false; buttons() } }
     function configBody() { const c = { mask: 0, autostart: Number($('autostart').checked), important: Number(importantDismissed) }; document.querySelectorAll('#features input[data-bit]').forEach(input => { if (input.checked) c.mask |= 1 << Number(input.dataset.bit) }); for (const k of keys) c[k] = Number($(k).value); return new URLSearchParams(c).toString() }
     $('form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(saveTimer); saveConfig() });
-    $('start').onclick = async () => { if (busy || !loaded || halted) return; if (engine || engineActive) { await read(); if (gameRunning && !confirm('GT7 is running. Stopping the engine now leaves the current game unpatched and may prevent automatic restoration. Continue?')) return; post('/api/engine/stop', ''); return; } clearTimeout(saveTimer); busy = true; revision++; buttons(); try { if (dirty) { const saved = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: configBody() }); if (!saved.ok) throw Error(await saved.text()); dirty = false; render(await saved.json()) } const started = await fetch('/api/start', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: '' }); if (!started.ok) throw Error(await started.text()); const result = await started.json(); render(result); status(result.message) } catch (e) { status(e.message, true) } finally { busy = false; buttons() } };
+    $('start').onclick = async () => { if (busy || !loaded || halted) return; if (engine || engineActive) { await read(); if (gameRunning && !confirm(isZh() ? 'GT7 正在运行中。现在停止引擎可能导致当前游戏补丁异常或无法自动还原。确定继续吗？' : 'GT7 is running. Stopping the engine now leaves the current game unpatched and may prevent automatic restoration. Continue?')) return; post('/api/engine/stop', ''); return; } clearTimeout(saveTimer); busy = true; revision++; buttons(); try { if (dirty) { const saved = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: configBody() }); if (!saved.ok) throw Error(await saved.text()); dirty = false; render(await saved.json()) } const started = await fetch('/api/start', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: '' }); if (!started.ok) throw Error(await started.text()); const result = await started.json(); render(result); status(result.message) } catch (e) { status(e.message, true) } finally { busy = false; buttons() } };
     $('launch-game').onclick = () => post('/api/game/start', '');
     $('apply-free-camera').onclick = () => applyFreeCamera(
         Object.fromEntries(cameraAxes.map(axis => [axis, Number(cameraSlider(axis).value)])));
@@ -1298,7 +1588,7 @@
         };
     }
     $('reinstall-shortcut').onclick = () => post('/api/shortcut/reinstall', '');
-    $('stop-payload').onclick = async () => { const warning = gameRunning ? 'GT7 is running. Stopping GT7Patcher now stops its engine and closes the web interface. Continue?' : 'Stop GT7Patcher? Port 7210 will close until the payload is run again.'; if (!confirm(warning)) return; busy = true; buttons(); try { const r = await fetch('/api/payload/stop', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: '' }); if (!r.ok) throw Error(await r.text()); halted = true; engine = false; status('GT7Patcher has stopped. Run the payload again to reconnect.') } catch (e) { status(e.message, true) } finally { busy = false; buttons() } };
+    $('stop-payload').onclick = async () => { const warning = gameRunning ? (isZh() ? 'GT7 正在运行中。现在停止 GT7Patcher 会同时停止补丁引擎并关闭网页端。确定继续吗？' : 'GT7 is running. Stopping GT7Patcher now stops its engine and closes the web interface. Continue?') : (isZh() ? '确定停止 GT7Patcher 吗？7210 端口将关闭，直到下次重新注入 Payload。' : 'Stop GT7Patcher? Port 7210 will close until the payload is run again.'); if (!confirm(warning)) return; busy = true; buttons(); try { const r = await fetch('/api/payload/stop', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-GT7-Token': token }, body: '' }); if (!r.ok) throw Error(await r.text()); halted = true; engine = false; status('GT7Patcher has stopped. Run the payload again to reconnect.') } catch (e) { status(e.message, true) } finally { busy = false; buttons() } };
     importantWarning();
     $('form').addEventListener('change', e => { if (e.target.id === 'credits' || e.target.id.startsWith('clean-')) return; if (e.target.dataset?.bit !== undefined) updateFeatureTile(e.target); if (e.target.id === 'patch-11') freeCameraTile(e.target.checked); if (e.target.id === 'patch-6') liveTab(e.target.checked); if (e.target.id === 'patch-2' && e.target.checked) { $('patch-0').checked = true; updateFeatureTile($('patch-0')) } if (e.target.id === 'patch-0' && !e.target.checked) { $('patch-2').checked = false; updateFeatureTile($('patch-2')) } if (e.target.id === 'units') units(); if (['speed', 'mass', 'power', 'torque', 'temperature', 'language'].includes(e.target.id)) $('preset').value = 0; mark() });
     const presets = { 1: { language: 2, speed: 0, mass: 0, power: 2, torque: 2, temperature: 1 }, 2: { language: 2, speed: 0, mass: 0, power: 1, torque: 2, temperature: 1 }, 3: { language: 1, speed: 1, mass: 1, power: 1, torque: 1, temperature: 2 }, 4: { language: 0, speed: 0, mass: 0, power: 0, torque: 0, temperature: 1 }, 5: { language: 2, speed: 1, mass: 0, power: 1, torque: 2, temperature: 1 } };
@@ -1334,7 +1624,7 @@
             if (!save) {
                 const { raceInfoDisplay } = await response.json();
                 if (!Array.isArray(raceInfoDisplay?.visible) || !Array.isArray(raceInfoDisplay?.hidden))
-                    throw Error('The console JSON must contain visible and hidden lists.');
+                    throw Error(tr('The console JSON must contain visible and hidden lists.'));
                 const apply = !silent || (!raceDirty && JSON.stringify(raceDraft) === requestedDraft);
                 if (apply) {
                     const changed = JSON.stringify(raceDraft) !== JSON.stringify(raceInfoDisplay);
@@ -1346,7 +1636,7 @@
             if (save) raceDirty = false;
             if (save) {
                 raceRefreshAfter = Date.now() + 2000;
-                $('race-status').textContent = 'Race Info Display settings saved.';
+                $('race-status').textContent = tr('Race Info Display settings saved.');
             }
             else if (!silent) $('race-status').textContent = '';
         } catch (error) {
@@ -1359,7 +1649,7 @@
 
     function raceChanged() {
         raceDirty = true;
-        $('race-status').textContent = 'Unsaved changes.';
+        $('race-status').textContent = tr('Unsaved changes.');
         raceEditorStatus();
         raceSaveSoon();
     }
@@ -1390,7 +1680,7 @@
             });
             if (!response.ok) throw Error(await response.text());
             raceRefreshAfter = Date.now() + 2000;
-            $('race-status').textContent = 'HUD visibility saved.';
+            $('race-status').textContent = tr('HUD visibility saved.');
         } catch (error) {
             entry.enabled = !enabled;
             control.checked = entry.enabled !== false;
@@ -1489,10 +1779,10 @@
                 const entries = raceDraft[section];
                 button('↑', () => raceMove(section, entry, section, entries[index - 1]), index === 0);
                 button('↓', () => raceMove(section, entry, section, entries[index + 2]), index + 1 === entries.length);
-                if (divider) button('Remove', () => { entries.splice(index, 1); raceChanged(); renderRaceEditor() });
+                if (divider) button(tr('Remove'), () => { entries.splice(index, 1); raceChanged(); renderRaceEditor() });
                 else {
                     const target = section === 'visible' ? 'hidden' : 'visible';
-                    button(section === 'visible' ? 'Hide' : 'Show',
+                    button(tr(section === 'visible' ? 'Hide' : 'Show'),
                         () => raceMove(section, entry, target));
                 }
                 list.append(row);
@@ -1516,9 +1806,10 @@
         renderRaceEditor();
     };
     $('race-reload').onclick = () => {
-        if (!raceDirty || confirm('Discard unsaved Race Info Display changes?')) raceFetch(false);
+        if (!raceDirty || confirm(tr('Discard unsaved Race Info Display changes?'))) raceFetch(false);
     };
 
+    translateStaticDom();
     read();
     setInterval(() => { if (!busy && !halted) read() }, 5000);
     setInterval(() => { if (token && raceDraft && !raceEditing && Date.now() >= raceRefreshAfter && !raceLoading && !raceDirty) raceFetch(false, true) }, 1000);
