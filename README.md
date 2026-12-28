@@ -49,6 +49,18 @@ The file restoration manifest is in `data/cleaner.json`. It identifies supported
 python3 build_cleaner.py --reference /path/to/GRAN_TURISMO_7_Clean_Backport --old /path/to/PPSA01317-app
 ```
 
+### Clean a folder from the command line
+
+From the source checkout, run the same cleaner with Node.js 22 or newer. No npm install is needed.
+
+```sh
+node clean.js /path/to/game-folder /path/to/restored.zip
+```
+
+Point it at the folder containing `eboot.bin`, with the original subfolders intact. The command reads only the files listed for conversion in the manifest. It writes a new ZIP containing only restored files and never overwrites an existing archive. It leaves the source folder untouched.
+
+For unattended use, the command exits with a nonzero status and writes no ZIP if any of the seven required files are missing, a supplied file is unsupported, verification fails or everything is already clean. Run `node --test tests/clean.test.js` to test with synthetic data.
+
 ## Move your online career to Offline Mode
 
 Offline Mode starts a new career, but the online game keeps a full copy of your career on the console, in each user's `sce_sdmemory` save. The **Save Data** tab moves it into the Offline Mode save, so your garage, credits and progress carry over.
